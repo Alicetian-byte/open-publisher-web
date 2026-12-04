@@ -42,7 +42,8 @@ const base = process.env.SMOKE_BASE_URL || 'http://127.0.0.1:5183';
     await page.goto(base + '/articles');
     const editor = page.getByRole('textbox', { name: 'Markdown 正文', exact: true });
     await editor.waitFor();
-    await page.waitForFunction(() => document.querySelectorAll('.article-list-item').length === 2);
+    // Public examples may add other rows; only count this test's two revisions.
+    await page.locator('.article-list-item strong').filter({ hasText: '流式回归' }).nth(1).waitFor();
     assert.equal(await page.locator('.article-list-item strong').filter({ hasText: '流式回归' }).count(), 2);
     await page.waitForFunction(() => typeof window.__writerStream?.onmessage === 'function');
     await page.evaluate(() => window.__emitWriterEvent('agent.progress', { phase: 'reasoning', elapsedMs: 203000 }));

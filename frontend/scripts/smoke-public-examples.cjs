@@ -13,7 +13,7 @@ const base = process.env.SMOKE_BASE_URL || 'http://localhost:5173';
       page.on('pageerror', error => errors.push(error.message));
       page.on('request', request => {
         const path = new URL(request.url()).pathname;
-        if (/^\/api\/(articles|templates|media)(\/|$)/.test(path)) privateRequests.push(path);
+        if (/^\/api\/(articles|media)(\/|$)/.test(path) || (/^\/api\/templates(\/|$)/.test(path) && path !== '/api/templates/public')) privateRequests.push(path);
         assert.equal(request.method(), 'GET', 'anonymous browsing must never create model requests or writes');
       });
       for (const [kind, selector] of [['articles', '.article-browser'], ['templates', '.template-workbench'], ['media', 'figure img']]) {
@@ -28,6 +28,8 @@ const base = process.env.SMOKE_BASE_URL || 'http://localhost:5173';
         } else {
           await page.getByRole('button').filter({ hasText: '把零散想法变成一篇清晰的文章' }).click();
           await page.locator('textarea').first().waitFor();
+          // Selecting a public example hydrates the editor asynchronously.
+          await page.waitForFunction(() => document.querySelector('textarea')?.value.startsWith('# '));
           assert.ok((await page.locator('textarea').first().inputValue()).startsWith('# '));
         }
         assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), `${kind} width=${width}`);

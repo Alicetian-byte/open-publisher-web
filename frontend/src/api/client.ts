@@ -1,5 +1,5 @@
 import axios from "axios";
-import { examples, localAdapter, useLocalAdapter } from "./publicWorkspace";
+import { examples, localAdapter, localRows, useLocalAdapter } from "./publicWorkspace";
 import { requestLogin } from "../auth/loginPrompt";
 
 export const api = axios.create({
@@ -25,7 +25,16 @@ api.interceptors.request.use((config) => {
 api.interceptors.response.use(async response => {
   if (response.config.adapter === localAdapter || response.config.method !== "get") return response;
   const path = (response.config.url || "").split("?")[0];
-  if (["/articles", "/templates", "/media"].includes(path)) {
+  if (path === "/templates/public") {
+    try {
+      const serverTemplates = response.data.templates || [];
+      const browserTemplates = await localRows("templates");
+      response.data.templates = [
+        ...browserTemplates,
+        ...serverTemplates.filter((item: any) => !browserTemplates.some((template) => template.id === item.id)),
+      ];
+    } catch { /* Keep server templates visible when browser storage is unavailable. */ }
+  } else if (["/articles", "/templates", "/media"].includes(path)) {
     const kind = path.slice(1) as "articles" | "templates" | "media";
     const field = kind === "media" ? "assets" : kind;
     try {

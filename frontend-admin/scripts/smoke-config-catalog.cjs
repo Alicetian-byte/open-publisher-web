@@ -88,7 +88,8 @@ const base = process.env.ADMIN_BASE_URL || 'http://127.0.0.1:5184';
    await form.getByLabel('模型名称', { exact: true }).fill('new-model-' + kind);
    if (kind === 'embedding' || kind === 'rerank') {
     assert.equal(await form.getByLabel('等待时限（秒）', { exact: true }).inputValue(), '30');
-    await form.getByLabel('接口协议', { exact: true }).selectOption(kind === 'embedding' ? 'tei' : 'compatible');
+    await form.getByRole('button', { name: '接口协议', exact: true }).click();
+    await page.getByRole('option', { name: kind === 'embedding' ? 'HuggingFace TEI' : '兼容排序接口（硅基流动 / vLLM）', exact: true }).click();
     await form.getByLabel('等待时限（秒）', { exact: true }).fill('45');
    }
    await form.getByRole('button', { name: '保存配置', exact: true }).click();
@@ -103,7 +104,7 @@ const base = process.env.ADMIN_BASE_URL || 'http://127.0.0.1:5184';
    form = panel.getByRole('form'); await form.waitFor();
    assert.equal(await form.getByLabel('模型名称', { exact: true }).inputValue(), 'new-model-' + kind);
    if (kind === 'embedding' || kind === 'rerank') {
-    assert.equal(await form.getByLabel('接口协议', { exact: true }).inputValue(), kind === 'embedding' ? 'tei' : 'compatible');
+    assert.equal((await form.getByRole('button', { name: '接口协议', exact: true }).innerText()).trim(), kind === 'embedding' ? 'HuggingFace TEI' : '兼容排序接口（硅基流动 / vLLM）');
     assert.equal(await form.getByLabel('等待时限（秒）', { exact: true }).inputValue(), '45');
    }
    if (kind !== 'text') {
